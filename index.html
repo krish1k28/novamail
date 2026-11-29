@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaMail — Zero-Knowledge Encrypted Email</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    @keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    .animate-pulse-soft { animation: pulse-soft 1.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-800 h-screen flex flex-col overflow-hidden select-none sm:select-auto">
+
+  <!-- MANDATORY AUTH / ACCOUNT CREATION GATE (Cannot use app until signed in) -->
+  <div id="authGate" class="fixed inset-0 z-50 bg-[#0b1120] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-slate-800/40">
+
+      <!-- Left Brand Panel -->
+      <div class="md:col-span-5 bg-gradient-to-br from-[#0b1120] via-[#111c36] to-[#172554] text-white p-7 sm:p-9 flex flex-col justify-between">
+        <div class="space-y-6">
+          <div class="flex items-center gap-3">
+            <img src="data:image/png;base64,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" alt="Nova Logo" class="w-11 h-11 rounded-xl object-cover ring-1 ring-white/15 shadow-md" />
+            <div>
+              <div class="text-xl font-bold tracking-tight">NovaMail</div>
+              <div class="text-xs text-blue-300 font-medium">by Nova Ltd.</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <h1 class="text-2xl font-bold leading-snug">Email without the overload or surveillance.</h1>
+            <p class="text-xs text-slate-300 leading-relaxed">As simple as Gmail, backed by client-side zero-knowledge encryption, self-destructing messages, and automatic noise reduction.</p>
+          </div>
+
+          <div class="space-y-2.5 pt-2 text-xs text-slate-200">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-blue-600/30 border border-blue-400/30 flex items-center justify-center text-blue-300">🔒</span>
+              <span>Zero-knowledge X25519 + ChaCha20</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-rose-500/20 border border-rose-400/30 flex items-center justify-center text-rose-300">⏱</span>
+              <span>Self-destructing emails &amp; attachments</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">⚡</span>
+              <span>Web + native Rust desktop client</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-6 border-t border-white/10 text-[11px] text-slate-400">
+          Free tier • No ads • No bloated subscriptions
+        </div>
+      </div>
+
+      <!-- Right Auth Form Panel -->
+      <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white">
+        <div class="flex items-center gap-2 border-b border-slate-200 mb-5">
+          <button id="authTabCreate" type="button" class="pb-2.5 px-2 text-sm font-semibold border-b-2 border-blue-600 text-blue-600">Create Account</button>
+          <button id="authTabSignIn" type="button" class="pb-2.5 px-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">Sign In</button>
+        </div>
+
+        <!-- Create Account Form -->
+        <form id="gateCreateForm" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+            <input id="gateName" type="text" required placeholder="e.g. Aarav Patel" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Choose Your NovaMail Address</label>
+            <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-blue-600">
+              <input id="gateUsername" type="text" required pattern="[a-zA-Z0-9._-]{3,24}" placeholder="aarav" class="flex-1 text-sm px-3.5 py-2.5 focus:outline-none" />
+              <span class="px-3 py-2.5 bg-slate-50 text-xs text-slate-500 font-medium border-l border-slate-200">@nova-in.pages.dev</span>
+            </div>
+            <p id="gateUserHint" class="text-[11px] text-slate-400 mt-1">3–24 characters (letters, numbers, dots, hyphens)</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-medium text-slate-700">Master Passphrase</label>
+              <span id="gatePassLabel" class="text-[11px] font-medium text-slate-400">Min 8 characters</span>
+            </div>
+            <input id="gatePass" type="password" required minlength="8" placeholder="Used locally to encrypt your keys" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <div class="h-1.5 w-full bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+              <div id="gatePassBar" class="h-full w-0 bg-slate-300 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] font-semibold text-slate-700">Local X25519 Recovery Key</div>
+              <div id="gateKeyPreview" class="text-[11px] font-mono text-blue-700 truncate"></div>
+            </div>
+            <button id="gateCopyKeyBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-100">Copy</button>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-600/20 transition">
+            Create Account &amp; Open Inbox
+          </button>
+        </form>
+
+        <!-- Sign In Form -->
+        <form id="gateSignInForm" class="hidden space-y-4">
+          <div id="savedAccountBox" class="hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-blue-950" id="savedAccountName"></div>
+              <div class="text-[11px] text-blue-700 truncate" id="savedAccountEmail"></div>
+            </div>
+            <button id="quickSignInBtn" type="button" class="shrink-0 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Unlock</button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">NovaMail Address</label>
+            <input id="signInEmail" type="email" required placeholder="you@nova-in.pages.dev" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Master Passphrase</label>
+            <input id="signInPass" type="password" required minlength="8" placeholder="Enter your passphrase" class="w-full text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <p id="signInError" class="hidden text-xs text-rose-600 font-medium"></p>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+            Unlock Encrypted Inbox
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL (Hidden until authenticated) -->
+  <div id="appShell" class="hidden h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Bar (Gmail-simple + Stylish Nova Branding) -->
+    <header class="h-16 bg-[#f4f7fb] px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <button id="menuToggleBtn" class="lg:hidden p-2 rounded-full hover:bg-slate-200/70 text-slate-600" aria-label="Toggle menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <img src="data:image/png;base64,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" alt="NovaMail" class="w-9 h-9 rounded-xl object-cover shadow-sm ring-1 ring-slate-900/10" />
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-lg tracking-tight text-slate-900">NovaMail</span>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">E2EE</span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden sm:block">Zero-knowledge • No bloat</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gmail-style Pill Search Bar -->
+      <div class="flex-1 max-w-2xl">
+        <div class="relative flex items-center bg-[#e8eef7] focus-within:bg-white focus-within:shadow-md focus-within:ring-1 focus-within:ring-blue-500/40 rounded-full transition-all px-4 py-2.5">
+          <svg class="w-4 h-4 text-slate-500 shrink-0 mr-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Search in encrypted mail" class="w-full bg-transparent text-sm text-slate-800 placeholder-slate-500 focus:outline-none" />
+          <button id="clearSearchBtn" class="hidden text-xs text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-full hover:bg-slate-100">Clear</button>
+        </div>
+      </div>
+
+      <!-- Right Controls + Profile Avatar -->
+      <div class="flex items-center gap-2 shrink-0 relative">
+        <button id="triageModeBtn" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Quick Triage</span>
+        </button>
+        <button id="rustModalBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-sm transition">
+          <svg class="w-3.5 h-3.5 text-orange-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path stroke-linecap="round" d="M8 21h8M12 17v4"/></svg>
+          <span>Rust Desktop</span>
+        </button>
+        <button id="profileMenuBtn" class="w-9 h-9 rounded-full bg-[#0b1120] text-white font-semibold text-sm flex items-center justify-center shadow-sm ring-2 ring-white hover:ring-blue-200 transition" aria-label="Account menu">
+          <span id="profileInitial">N</span>
+        </button>
+
+        <!-- Gmail-style Profile Popover -->
+        <div id="profilePopover" class="hidden absolute right-0 top-12 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-40 space-y-3">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+            <div id="popoverAvatar" class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">N</div>
+            <div class="min-w-0">
+              <div id="popoverName" class="text-sm font-semibold text-slate-900 truncate"></div>
+              <div id="popoverEmail" class="text-xs text-slate-500 truncate"></div>
+            </div>
+          </div>
+          <button id="openAccountModalBtn" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+            <span>+ Add or Connect Another Account</span>
+          </button>
+          <button id="signOutBtn" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition">
+            <span>Sign Out &amp; Lock Vault</span>
+            <span>🔒</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-slate-900/30 z-20 lg:hidden"></div>
+
+      <!-- Left Sidebar (Gmail-simple) -->
+      <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-[#f4f7fb] flex flex-col justify-between p-3 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 border-r border-slate-200/70 lg:border-r-0 shrink-0">
+        <div class="space-y-4 overflow-y-auto scrollbar-thin pr-1">
+          <!-- Compose Button -->
+          <button id="composeBtn" class="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#c2e7ff] hover:bg-[#b2dcfa] hover:shadow-md text-slate-900 font-semibold text-sm transition shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Compose</span>
+          </button>
+
+          <!-- Primary Folders -->
+          <nav class="space-y-0.5" id="folderNav"></nav>
+
+          <!-- Unified Multi-Account Switcher -->
+          <div class="pt-3 border-t border-slate-200/80">
+            <div class="px-3 pb-1.5 flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Unified Accounts</span>
+              <span id="syncedCountLabel" class="text-[10px] text-emerald-700 font-semibold">1 Synced</span>
+            </div>
+            <div class="space-y-0.5" id="accountNav"></div>
+            <button id="sidebarAddAccountBtn" class="mt-1.5 w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-700 hover:bg-blue-50 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>Add / Connect Account</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200/80 px-2 text-[11px] text-slate-500 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-slate-700">Zero-Knowledge Key</span>
+            <span class="text-emerald-700 font-mono">X25519</span>
+          </div>
+          <p class="text-[10px] text-slate-400">Free tier • Zero ads • 0 trackers</p>
+        </div>
+      </aside>
+
+      <!-- Main Card (List + Reading Pane) -->
+      <main class="flex-1 bg-white lg:rounded-2xl border border-slate-200/80 flex overflow-hidden shadow-sm lg:mr-3 lg:mb-3">
+
+        <!-- Thread List Column -->
+        <section id="listPane" class="w-full md:w-[42%] lg:w-[40%] border-r border-slate-200 flex flex-col overflow-hidden">
+          <!-- Gmail-style Bulk Select + Triage Tabs -->
+          <div class="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2 bg-white shrink-0">
+            <div class="flex items-center gap-2 overflow-x-auto scrollbar-thin">
+              <input id="selectAllCheckbox" type="checkbox" title="Select all" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              <div id="triageTabs" class="flex items-center gap-1"></div>
+            </div>
+            <span id="threadCountLabel" class="text-xs text-slate-400 shrink-0"></span>
+          </div>
+
+          <!-- Bulk Action Bar (Shown when emails checked) -->
+          <div id="bulkActionBar" class="hidden px-3 py-2 bg-blue-50 border-b border-blue-200 flex items-center justify-between gap-2 text-xs shrink-0">
+            <span id="bulkCountText" class="font-semibold text-blue-900"></span>
+            <div class="flex items-center gap-1.5">
+              <button id="bulkDoneBtn" class="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 font-medium">✓ Done</button>
+              <button id="bulkReadBtn" class="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 font-medium">Mark Read</button>
+              <button id="bulkDeleteBtn" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium">Delete</button>
+            </div>
+          </div>
+
+          <!-- Email Rows -->
+          <div id="emailList" class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-slate-100"></div>
+        </section>
+
+        <!-- Reading Pane -->
+        <section id="readingPane" class="hidden md:flex flex-1 flex-col bg-white overflow-hidden">
+          <div id="readingContent" class="flex-1 overflow-y-auto scrollbar-thin p-5 sm:p-7"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Compose Modal (Gmail-style) -->
+  <div id="composeModal" class="hidden fixed inset-0 z-40 bg-slate-900/30 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-[#0b1120] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold">New Encrypted Message</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">E2EE Active</span>
+        </div>
+        <button id="closeComposeBtn" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300" aria-label="Close compose">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="composeForm" class="p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">From Account</label>
+            <select id="composeFrom" class="w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1">To</label>
+            <input id="composeTo" type="email" required placeholder="recipient@nova-in.pages.dev" class="w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <p id="composeToHint" class="text-[10px] text-slate-400 mt-0.5 truncate"></p>
+          </div>
+        </div>
+
+        <div>
+          <input id="composeSubject" type="text" required placeholder="Subject" class="w-full text-sm font-medium border-b border-slate-200 py-2 focus:outline-none focus:border-blue-600" />
+        </div>
+
+        <div>
+          <textarea id="composeBody" rows="6" required placeholder="Write your zero-knowledge encrypted message..." class="w-full text-sm border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"></textarea>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+            <label class="text-xs font-medium text-slate-700">Self-Destruct:</label>
+            <select id="composeExpiry" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="0">Off (Standard E2EE)</option>
+              <option value="15">15 sec after read (Demo)</option>
+              <option value="3600">1 Hour after read</option>
+              <option value="86400">24 Hours after read</option>
+            </select>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <input id="composeAttachCheck" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            <span>Attach encrypted file (<span class="font-mono text-[11px]">key_bundle.enc</span>)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <p class="text-[11px] text-slate-400">Encrypted locally before leaving your device.</p>
+          <button type="submit" class="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">
+            Send Encrypted
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Connect Secondary Account Modal -->
+  <div id="accountModal" class="hidden fixed inset-0 z-40 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b1120] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-sm">Add or Connect Account</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Unified Inbox</span>
+        </div>
+        <button id="closeAccountModalBtn" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300" aria-label="Close account modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 border-b border-slate-200 flex gap-2 bg-slate-50/70">
+        <button id="tabCreateNova" type="button" class="px-3.5 py-2 text-xs font-semibold border-b-2 border-blue-600 text-blue-700">New @nova-in.pages.dev</button>
+        <button id="tabConnectImap" type="button" class="px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">Connect Existing (IMAP)</button>
+      </div>
+
+      <form id="createNovaForm" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Display Name</label>
+            <input id="newDisplayName" type="text" required placeholder="e.g. Dev Team" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Account Color</label>
+            <select id="newAccountColor" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="bg-blue-600">Electric Blue</option>
+              <option value="bg-emerald-600">Emerald</option>
+              <option value="bg-violet-600">Violet</option>
+              <option value="bg-rose-600">Rose</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">Username</label>
+          <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-blue-600">
+            <input id="newUsername" type="text" required pattern="[a-zA-Z0-9._-]{3,24}" placeholder="team" class="flex-1 text-sm px-3 py-2 focus:outline-none" />
+            <span class="px-3 py-2 bg-slate-100 text-xs text-slate-500 font-medium border-l border-slate-200">@nova-in.pages.dev</span>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="submit" class="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+            Create &amp; Sync Account
+          </button>
+        </div>
+      </form>
+
+      <form id="connectImapForm" class="hidden p-5 space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">Email Provider</label>
+          <select id="imapProvider" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="Gmail">Gmail</option>
+            <option value="Proton Mail">Proton Mail</option>
+            <option value="Fastmail">Fastmail</option>
+            <option value="Custom IMAP">Custom IMAP / SMTP</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">Email Address</label>
+          <input id="imapEmail" type="email" required placeholder="you@gmail.com" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Sidebar Label</label>
+            <input id="imapLabel" type="text" placeholder="e.g. Personal Gmail" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">Color</label>
+            <select id="imapColor" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="bg-amber-600">Amber</option>
+              <option value="bg-emerald-600">Emerald</option>
+              <option value="bg-sky-600">Sky</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="submit" class="px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition">
+            Connect to Unified Inbox
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rust Desktop Modal -->
+  <div id="rustModal" class="hidden fixed inset-0 z-40 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-[#0b1120] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold">NovaMail Desktop (Rust Native)</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">v0.1 Blueprint</span>
+        </div>
+        <button id="closeRustModalBtn" class="p-1 rounded-lg hover:bg-slate-800 text-slate-300" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-700">
+        <p class="text-slate-600">Built in <strong>Rust</strong> for instant startup and minimal memory usage—no Electron wrapper, no telemetry, and no bloated subscription fees.</p>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-lg font-bold text-slate-900">&lt;15 MB</div>
+            <div class="text-[11px] text-slate-500">Idle RAM</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-lg font-bold text-slate-900">~4.2 MB</div>
+            <div class="text-[11px] text-slate-500">Binary Size</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-lg font-bold text-emerald-700">X25519</div>
+            <div class="text-[11px] text-slate-500">Zero-Knowledge</div>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs space-y-1.5">
+          <div class="font-semibold text-slate-800">Target Platforms</div>
+          <p class="text-slate-600">Windows, macOS, Linux, and <strong>MintBug OS</strong> (Gentix Science).</p>
+          <div class="font-semibold text-slate-800 pt-1">Core Crates</div>
+          <p class="font-mono text-[11px] text-slate-600">eframe / iced • chacha20poly1305 • x25519-dalek • zeroize • sled</p>
+        </div>
+        <div class="flex justify-end">
+          <button id="doneRustModalBtn" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">Got it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Triage Modal -->
+  <div id="triageModal" class="hidden fixed inset-0 z-40 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-blue-50/70">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-sm text-slate-900">Quick Inbox Triage</span>
+          <span id="triageProgress" class="text-xs text-blue-700 font-medium"></span>
+        </div>
+        <button id="closeTriageBtn" class="p-1 rounded-lg hover:bg-blue-100 text-slate-500" aria-label="Close triage">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="triageCardBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#0b1120] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    const DB_KEY = 'novamail_db_v2';
+    const KNOWN_EXTERNAL = new Set(['partnerships@gentix.science', 'sec@fixzit.io', 'digest@cloudweekly.news']);
+    const ACCOUNT_COLORS = ['bg-blue-600', 'bg-emerald-600', 'bg-violet-600', 'bg-amber-600', 'bg-rose-600', 'bg-sky-600'];
+
+    let db = {
+      users: [],           // { name, email, pass, recoveryKey, color }
+      emails: [],          // persistent messages across all accounts
+      sessionAccounts: []  // emails currently signed into this unified workspace
+    };
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.emails)) {
+            db = {
+              users: parsed.users,
+              emails: parsed.emails,
+              sessionAccounts: Array.isArray(parsed.sessionAccounts) ? parsed.sessionAccounts : []
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+      } catch (_) {}
+    }
+
+    let ACCOUNTS = [{ id: 'all', label: 'All Accounts', color: 'bg-slate-900' }];
+
+    const FOLDERS = [
+      { id: 'focus', label: 'Focus Inbox', icon: 'inbox' },
+      { id: 'starred', label: 'Starred', icon: 'star' },
+      { id: 'workflow', label: 'Workflow Queue', icon: 'check-circle' },
+      { id: 'self_destruct', label: 'Self-Destructing', icon: 'flame' },
+      { id: 'noise', label: 'Newsletters & Batch', icon: 'layers' },
+      { id: 'sent', label: 'Sent', icon: 'send' },
+      { id: 'wiped', label: 'Wiped / Trash', icon: 'trash' }
+    ];
+
+    const state = {
+      folder: 'focus',
+      account: 'all',
+      workflowFilter: 'all',
+      search: '',
+      selectedId: null,
+      checkedIds: new Set(),
+      triageIndex: 0
+    };
+
+    const timers = new Map();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function genKey() {
+      const b = new Uint8Array(12);
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(b);
+      else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
+      const hex = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+      return `nova-zk-${hex.slice(0,8)}-${hex.slice(8,16)}-${hex.slice(16,24)}`;
+    }
+
+    let gateRecoveryKey = genKey();
+    document.getElementById('gateKeyPreview').textContent = gateRecoveryKey;
+
+    function seedStarterEmails(user) {
+      const base = Date.now();
+      return [
+        {
+          id: 'm_' + base + '_1',
+          account: user.email,
+          folder: 'focus',
+          workflow: 'reply_needed',
+          sender: 'NovaMail Security',
+          senderEmail: 'keys@nova-in.pages.dev',
+          subject: `Welcome ${user.name} — Your Zero-Knowledge Inbox is Active`,
+          preview: `Client-side X25519 keypair (${user.recoveryKey}) initialized.`,
+          body: `Hi ${user.name},
+
+Welcome to NovaMail (${user.email}). All your accounts, messages, stars, and triage states are saved automatically.
+
+Try creating a second account from your profile menu and sending an email between your accounts—or test sending to a non-existent address to see instant bounce detection.`,
+          time: 'Just now',
+          unread: true,
+          starred: true,
+          e2ee: true,
+          selfDestructSec: 0,
+          remainingSec: 0,
+          decrypted: true,
+          wiped: false,
+          attachment: null
+        },
+        {
+          id: 'm_' + base + '_2',
+          account: user.email,
+          folder: 'self_destruct',
+          workflow: 'reply_needed',
+          sender: 'Fixzit Security Lead',
+          senderEmail: 'sec@fixzit.io',
+          subject: '[Zero-Knowledge] Handshake Token — Auto-Wipes in 20s',
+          preview: 'Encrypted payload • Self-destructs 20 seconds after decryption.',
+          body: `CONFIDENTIAL — ZERO-KNOWLEDGE PAYLOAD
+
+Handshake Token: FZ-9941-NOVA-X25519
+
+This message and its encrypted attachment wipe automatically from memory when the countdown hits zero.`,
+          time: '9:50 AM',
+          unread: true,
+          starred: false,
+          e2ee: true,
+          selfDestructSec: 20,
+          remainingSec: 20,
+          decrypted: false,
+          wiped: false,
+          attachment: 'fixzit_handshake.enc (12 KB)'
+        },
+        {
+          id: 'm_' + base + '_3',
+          account: user.email,
+          folder: 'focus',
+          workflow: 'waiting_on',
+          sender: 'Gentix Science (MintBug OS)',
+          senderEmail: 'partnerships@gentix.science',
+          subject: 'MintBug OS + NovaMail Rust Build Benchmarks',
+          preview: 'Cold startup took 42ms and idle memory stayed under 14 MB.',
+          body: `Hi ${user.name},
+
+We tested the NovaMail Rust desktop build on MintBug OS 2.4. Cold startup took 42ms and idle memory stayed under 14 MB.
+
+Let us know when you want to ship the next build!`,
+          time: 'Yesterday',
+          unread: false,
+          starred: false,
+          e2ee: true,
+          selfDestructSec: 0,
+          remainingSec: 0,
+          decrypted: true,
+          wiped: false,
+          attachment: 'mintbug_bench.json (4 KB)'
+        },
+        {
+          id: 'm_' + base + '_4',
+          account: user.email,
+          folder: 'noise',
+          workflow: 'later',
+          sender: 'CloudWeekly Digest',
+          senderEmail: 'digest@cloudweekly.news',
+          subject: 'Issue #412: Why lightweight privacy tools are winning',
+          preview: 'Auto-batched by NovaMail Noise Reduction so your Focus Inbox stays clean.',
+          body: `CloudWeekly Issue #412
+
+NovaMail automatically routed this newsletter out of your Focus Inbox. Click "Mute & Unsubscribe" above anytime to stop receiving it.`,
+          time: 'Nov 27',
+          unread: true,
+          starred: false,
+          e2ee: false,
+          selfDestructSec: 0,
+          remainingSec: 0,
+          decrypted: true,
+          wiped: false,
+          attachment: null
+        }
+      ];
+    }
+
+    function syncAccountsFromSession() {
+      ACCOUNTS = [{ id: 'all', label: 'All Accounts', color: 'bg-slate-900' }];
+      db.sessionAccounts.forEach((email, idx) => {
+        const u = db.users.find(x => x.email === email);
+        const label = email.endsWith('@nova-in.pages.dev') ? email.split('@')[0] + '@nova-in' : (u?.name || email.split('@')[0]);
+        const color = u?.color || ACCOUNT_COLORS[idx % ACCOUNT_COLORS.length];
+        ACCOUNTS.push({ id: email, label, color });
+      });
+    }
+
+    function unlockSession() {
+      if (!db.sessionAccounts.length) return;
+      syncAccountsFromSession();
+      const primaryEmail = db.sessionAccounts[0];
+      const primaryUser = db.users.find(u => u.email === primaryEmail) || { name: primaryEmail.split('@')[0], email: primaryEmail };
+
+      document.getElementById('profileInitial').textContent = primaryUser.name[0].toUpperCase();
+      document.getElementById('popoverAvatar').textContent = primaryUser.name[0].toUpperCase();
+      document.getElementById('popoverName').textContent = primaryUser.name;
+      document.getElementById('popoverEmail').textContent = `${primaryUser.email} (${db.sessionAccounts.length} active)`;
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      const visible = getFilteredEmails();
+      if (!state.selectedId || !visible.some(m => m.id === state.selectedId)) {
+        state.selectedId = visible.length ? visible[0].id : null;
+      }
+      renderAll();
+    }
+
+    function checkSavedSession() {
+      loadDB();
+      if (db.sessionAccounts.length > 0) {
+        unlockSession();
+        return;
+      }
+      if (db.users.length > 0) {
+        const last = db.users[db.users.length - 1];
+        document.getElementById('savedAccountBox').classList.remove('hidden');
+        document.getElementById('savedAccountName').textContent = last.name;
+        document.getElementById('savedAccountEmail').textContent = last.email;
+        document.getElementById('quickSignInBtn').onclick = () => {
+          db.sessionAccounts = [last.email];
+          saveDB();
+          unlockSession();
+        };
+      }
+    }
+
+    // Auth Gate Interactions
+    const authTabCreate = document.getElementById('authTabCreate');
+    const authTabSignIn = document.getElementById('authTabSignIn');
+    const gateCreateForm = document.getElementById('gateCreateForm');
+    const gateSignInForm = document.getElementById('gateSignInForm');
+
+    authTabCreate.addEventListener('click', () => {
+      gateCreateForm.classList.remove('hidden');
+      gateSignInForm.classList.add('hidden');
+      authTabCreate.className = 'pb-2.5 px-2 text-sm font-semibold border-b-2 border-blue-600 text-blue-600';
+      authTabSignIn.className = 'pb-2.5 px-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+    });
+
+    authTabSignIn.addEventListener('click', () => {
+      gateSignInForm.classList.remove('hidden');
+      gateCreateForm.classList.add('hidden');
+      authTabSignIn.className = 'pb-2.5 px-2 text-sm font-semibold border-b-2 border-blue-600 text-blue-600';
+      authTabCreate.className = 'pb-2.5 px-2 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+    });
+
+    document.getElementById('gateUsername').addEventListener('input', (e) => {
+      const v = e.target.value.trim().toLowerCase();
+      const hint = document.getElementById('gateUserHint');
+      if (!v) {
+        hint.textContent = '3–24 characters (letters, numbers, dots, hyphens)';
+        hint.className = 'text-[11px] text-slate-400 mt-1';
+      } else if (db.users.some(u => u.email === `${v}@nova-in.pages.dev`)) {
+        hint.textContent = `${v}@nova-in.pages.dev is already registered. Sign in instead.`;
+        hint.className = 'text-[11px] text-rose-600 mt-1 font-medium';
+      } else if (/^[a-z0-9._-]{3,24}$/.test(v)) {
+        hint.textContent = `✓ ${v}@nova-in.pages.dev is available`;
+        hint.className = 'text-[11px] text-emerald-700 mt-1 font-medium';
+      } else {
+        hint.textContent = 'Use 3–24 letters, numbers, dots, or hyphens.';
+        hint.className = 'text-[11px] text-amber-600 mt-1';
+      }
+    });
+
+    document.getElementById('gatePass').addEventListener('input', (e) => {
+      const v = e.target.value;
+      const bar = document.getElementById('gatePassBar');
+      const lbl = document.getElementById('gatePassLabel');
+      let s = 0;
+      if (v.length >= 8) s++;
+      if (v.length >= 12) s++;
+      if (/[A-Z]/.test(v) && /[0-9]/.test(v)) s++;
+      if (/[^A-Za-z0-9]/.test(v)) s++;
+      const styles = [
+        ['w-1/4 bg-rose-500', 'Weak', 'text-rose-600'],
+        ['w-2/4 bg-amber-500', 'Fair', 'text-amber-600'],
+        ['w-3/4 bg-blue-500', 'Strong', 'text-blue-600'],
+        ['w-full bg-emerald-500', 'Zero-Knowledge Ready', 'text-emerald-700']
+      ];
+      if (!v.length) {
+        bar.className = 'h-full w-0 bg-slate-300 transition-all duration-200';
+        lbl.textContent = 'Min 8 characters';
+        lbl.className = 'text-[11px] font-medium text-slate-400';
+        return;
+      }
+      const [c, t, tc] = styles[Math.max(0, s - 1)];
+      bar.className = `h-full ${c} transition-all duration-200`;
+      lbl.textContent = t;
+      lbl.className = `text-[11px] font-medium ${tc}`;
+    });
+
+    document.getElementById('gateCopyKeyBtn').addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(gateRecoveryKey).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = gateRecoveryKey;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      showToast('Recovery key copied!');
+    });
+
+    gateCreateForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('gateName').value.trim();
+      const username = document.getElementById('gateUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('gatePass').value;
+      const email = `${username}@nova-in.pages.dev`;
+
+      if (db.users.some(u => u.email === email)) {
+        showToast('That email is already registered—sign in instead.');
+        return;
+      }
+
+      const user = { name, email, pass, recoveryKey: gateRecoveryKey, color: ACCOUNT_COLORS[db.users.length % ACCOUNT_COLORS.length] };
+      db.users.push(user);
+      db.emails.unshift(...seedStarterEmails(user));
+      db.sessionAccounts = [email];
+      saveDB();
+      gateRecoveryKey = genKey();
+      document.getElementById('gateKeyPreview').textContent = gateRecoveryKey;
+      e.target.reset();
+      unlockSession();
+      showToast(`Account ${email} created & saved!`);
+    });
+
+    gateSignInForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('signInEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('signInPass').value;
+      const err = document.getElementById('signInError');
+      const match = db.users.find(u => u.email === email && u.pass === pass);
+      if (match) {
+        err.classList.add('hidden');
+        db.sessionAccounts = [match.email];
+        saveDB();
+        e.target.reset();
+        unlockSession();
+        return;
+      }
+      err.textContent = 'Invalid email or passphrase. Check your details or create an account.';
+      err.classList.remove('hidden');
+    });
+
+    // Profile Menu & Sign Out
+    const profilePopover = document.getElementById('profilePopover');
+    document.getElementById('profileMenuBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      profilePopover.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!profilePopover.contains(e.target) && e.target.id !== 'profileMenuBtn') {
+        profilePopover.classList.add('hidden');
+      }
+    });
+    document.getElementById('signOutBtn').addEventListener('click', () => {
+      profilePopover.classList.add('hidden');
+      db.sessionAccounts = [];
+      saveDB();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+      checkSavedSession();
+      showToast('Vault locked & signed out');
+    });
+
+    function iconSvg(name, cls = 'w-4 h-4') {
+      const paths = {
+        inbox: '<path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-6l-2 3h-4l-2-3H2"/><path stroke-linecap="round" stroke-linejoin="round" d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+        star: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+        'check-circle': '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>',
+        flame: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2c.5 3.5 3 5 3 8.5a3 3 0 0 1-6 0c0-1.5.5-2.8 1.2-3.8C8 8.2 7 10.3 7 12.5a5 5 0 0 0 10 0c0-4.2-2.8-7.2-5-10.5z"/>',
+        layers: '<path stroke-linecap="round" stroke-linejoin="round" d="m12 2 10 5-10 5L2 7l10-5zm0 10 10 5-10 5-10-5 10-5z"/>',
+        send: '<path stroke-linecap="round" stroke-linejoin="round" d="m22 2-7 20-4-9-9-4 20-7z"/>',
+        trash: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-1 0v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6h10z"/>'
+      };
+      return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${paths[name] || ''}</svg>`;
+    }
+
+    function getFilteredEmails() {
+      return db.emails.filter(e => {
+        if (!db.sessionAccounts.includes(e.account)) return false;
+        if (state.account !== 'all' && e.account !== state.account) return false;
+        if (state.folder === 'starred') {
+          if (!e.starred || e.wiped || e.folder === 'wiped') return false;
+        } else if (state.folder === 'workflow') {
+          if (e.wiped || e.folder === 'wiped') return false;
+          if (state.workflowFilter !== 'all' && e.workflow !== state.workflowFilter) return false;
+        } else if (state.folder === 'self_destruct') {
+          if (e.selfDestructSec === 0 || e.wiped) return false;
+        } else {
+          if (e.folder !== state.folder) return false;
+        }
+        if (state.search.trim()) {
+          const q = state.search.toLowerCase();
+          if (!`${e.sender} ${e.senderEmail} ${e.subject} ${e.preview} ${e.workflow} ${e.account}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderSidebar() {
+      const folderNav = document.getElementById('folderNav');
+      folderNav.innerHTML = FOLDERS.map(f => {
+        const count = db.emails.filter(e => {
+          if (!db.sessionAccounts.includes(e.account)) return false;
+          if (state.account !== 'all' && e.account !== state.account) return false;
+          if (f.id === 'starred') return e.starred && !e.wiped && e.folder !== 'wiped';
+          if (f.id === 'workflow') return !e.wiped && e.folder !== 'wiped' && (e.workflow === 'reply_needed' || e.workflow === 'waiting_on');
+          if (f.id === 'self_destruct') return e.selfDestructSec > 0 && !e.wiped;
+          return e.folder === f.id && e.unread;
+        }).length;
+
+        const active = state.folder === f.id;
+        return `
+          <button data-folder="${f.id}" class="w-full flex items-center justify-between px-3.5 py-2 rounded-full text-sm transition ${active ? 'bg-[#d3e3fd] text-slate-900 font-semibold' : 'text-slate-700 hover:bg-slate-200/70'}">
+            <span class="flex items-center gap-3">
+              ${iconSvg(f.icon, 'w-4 h-4')}
+              <span>${f.label}</span>
+            </span>
+            ${count > 0 ? `<span class="text-xs font-semibold">${count}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      folderNav.querySelectorAll('button[data-folder]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.folder = btn.dataset.folder;
+          state.checkedIds.clear();
+          const list = getFilteredEmails();
+          if (list.length) state.selectedId = list[0].id;
+          closeMobileSidebar();
+          renderAll();
+        });
+      });
+
+      const accountNav = document.getElementById('accountNav');
+      accountNav.innerHTML = ACCOUNTS.map(acc => {
+        const active = state.account === acc.id;
+        return `
+          <button data-account="${acc.id}" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition ${active ? 'bg-slate-200/80 text-slate-900 font-semibold' : 'text-slate-600 hover:bg-slate-200/50'}">
+            <span class="w-2 h-2 rounded-full ${acc.color}"></span>
+            <span class="truncate">${acc.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      accountNav.querySelectorAll('button[data-account]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.account = btn.dataset.account;
+          const list = getFilteredEmails();
+          state.selectedId = list.length ? list[0].id : null;
+          closeMobileSidebar();
+          renderAll();
+        });
+      });
+    }
+
+    function renderComposeAccounts() {
+      const sel = document.getElementById('composeFrom');
+      const real = ACCOUNTS.filter(a => a.id !== 'all');
+      const cur = sel.value;
+      sel.innerHTML = real.map(a => `<option value="${a.id}">${a.id}</option>`).join('');
+      if (real.some(a => a.id === cur)) sel.value = cur;
+      document.getElementById('syncedCountLabel').textContent = `${real.length} Synced`;
+    }
+
+    function renderTriageTabs() {
+      const container = document.getElementById('triageTabs');
+      const tabs = state.folder === 'workflow'
+        ? [
+            { id: 'all', label: 'All' },
+            { id: 'reply_needed', label: 'Reply Needed' },
+            { id: 'waiting_on', label: 'Waiting On' },
+            { id: 'done', label: 'Done' }
+          ]
+        : [
+            { id: 'focus', label: 'Focus' },
+            { id: 'noise', label: 'Batched Noise' },
+            { id: 'self_destruct', label: 'Expiring' }
+          ];
+
+      container.innerHTML = tabs.map(t => {
+        const isActive = state.folder === 'workflow' ? state.workflowFilter === t.id : state.folder === t.id;
+        return `
+          <button data-tab="${t.id}" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition ${isActive ? 'bg-[#0b1120] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            ${t.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.folder === 'workflow') state.workflowFilter = btn.dataset.tab;
+          else state.folder = btn.dataset.tab;
+          state.checkedIds.clear();
+          const list = getFilteredEmails();
+          if (list.length) state.selectedId = list[0].id;
+          renderAll();
+        });
+      });
+    }
+
+    function renderEmailList() {
+      const listEl = document.getElementById('emailList');
+      const filtered = getFilteredEmails();
+      document.getElementById('threadCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'thread' : 'threads'}`;
+
+      const bulkBar = document.getElementById('bulkActionBar');
+      const checkedCount = state.checkedIds.size;
+      bulkBar.classList.toggle('hidden', checkedCount === 0);
+      if (checkedCount > 0) document.getElementById('bulkCountText').textContent = `${checkedCount} selected`;
+
+      document.getElementById('selectAllCheckbox').checked = filtered.length > 0 && filtered.every(e => state.checkedIds.has(e.id));
+
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div class="p-10 text-center text-slate-400 space-y-2">
+            <div class="text-2xl">✨</div>
+            <p class="text-sm font-medium text-slate-600">Inbox Zero here</p>
+            <p class="text-xs">No messages match this view.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(e => {
+        const selected = e.id === state.selectedId;
+        const checked = state.checkedIds.has(e.id);
+        const badge = e.selfDestructSec > 0 && !e.wiped
+          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-medium border border-rose-200">⏱ ${e.decrypted ? e.remainingSec + 's' : 'Self-Destruct'}</span>`
+          : e.e2ee
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-medium">E2EE</span>`
+          : '';
+
+        const wfBadge = e.workflow === 'reply_needed'
+          ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-medium">Reply</span>`
+          : e.workflow === 'waiting_on'
+          ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-medium">Waiting</span>`
+          : '';
+
+        return `
+          <div data-id="${e.id}" class="group px-3 py-3 cursor-pointer transition border-l-4 flex items-start gap-2.5 ${selected ? 'bg-[#eef4ff] border-blue-600' : 'border-transparent hover:bg-slate-50'}">
+            <div class="flex items-center gap-2 pt-0.5 shrink-0">
+              <input type="checkbox" data-check="${e.id}" ${checked ? 'checked' : ''} class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              <button type="button" data-star="${e.id}" class="text-sm leading-none ${e.starred ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}" title="Star">${e.starred ? '★' : '☆'}</button>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${e.unread ? '<span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>' : ''}
+                  <span class="text-sm truncate ${e.unread ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}">${e.sender}</span>
+                </div>
+                <span class="text-[11px] text-slate-400 shrink-0">${e.time}</span>
+              </div>
+              <div class="text-xs truncate ${e.unread ? 'font-semibold text-slate-800' : 'text-slate-700'} mb-1">${e.subject}</div>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs text-slate-500 truncate">${e.wiped ? '🔒 Message wiped (zero-knowledge shredded)' : e.preview}</p>
+                <div class="flex items-center gap-1 shrink-0">${wfBadge}${badge}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('input[data-check]').forEach(cb => {
+        cb.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const id = cb.dataset.check;
+          if (cb.checked) state.checkedIds.add(id);
+          else state.checkedIds.delete(id);
+          renderEmailList();
+        });
+      });
+
+      listEl.querySelectorAll('button[data-star]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const item = db.emails.find(x => x.id === btn.dataset.star);
+          if (item) {
+            item.starred = !item.starred;
+            saveDB();
+            renderAll();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('div[data-id]').forEach(row => {
+        row.addEventListener('click', () => {
+          state.selectedId = row.dataset.id;
+          const item = db.emails.find(x => x.id === state.selectedId);
+          if (item && item.unread) {
+            item.unread = false;
+            saveDB();
+          }
+          if (window.innerWidth < 768) {
+            document.getElementById('listPane').classList.add('hidden');
+            document.getElementById('readingPane').classList.remove('hidden');
+            document.getElementById('readingPane').classList.add('flex');
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function startSelfDestructTimer(email) {
+      if (timers.has(email.id) || email.wiped || email.selfDestructSec <= 0) return;
+      const interval = setInterval(() => {
+        email.remainingSec -= 1;
+        saveDB();
+        if (email.remainingSec <= 0) {
+          clearInterval(interval);
+          timers.delete(email.id);
+          wipeEmail(email.id, true);
+        } else if (state.selectedId === email.id) {
+          const timerEl = document.getElementById('countdownValue');
+          if (timerEl) timerEl.textContent = `${email.remainingSec}s`;
+          renderEmailList();
+        }
+      }, 1000);
+      timers.set(email.id, interval);
+    }
+
+    function wipeEmail(id, auto = false) {
+      const email = db.emails.find(e => e.id === id);
+      if (!email) return;
+      if (timers.has(id)) {
+        clearInterval(timers.get(id));
+        timers.delete(id);
+      }
+      email.wiped = true;
+      email.body = '';
+      email.attachment = null;
+      email.folder = 'wiped';
+      saveDB();
+      showToast(auto ? 'Self-destruct timer expired — message wiped!' : 'Message cryptographically wiped.');
+      renderAll();
+    }
+
+    function renderReadingPane() {
+      const container = document.getElementById('readingContent');
+      const email = db.emails.find(e => e.id === state.selectedId);
+
+      if (!email) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-lg">N</div>
+            <p class="text-sm font-medium text-slate-600">Select an email to read</p>
+            <p class="text-xs max-w-xs">All messages are protected with client-side zero-knowledge encryption.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const backBtn = `<button id="mobileBackBtn" class="md:hidden inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 mb-3">← Back to list</button>`;
+
+      const toolbar = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-action="done" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition">✓ Mark Done</button>
+            <button data-action="reply_needed" class="px-3 py-1.5 rounded-full text-xs font-medium ${email.workflow === 'reply_needed' ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} transition">Reply Needed</button>
+            <button data-action="waiting_on" class="px-3 py-1.5 rounded-full text-xs font-medium ${email.workflow === 'waiting_on' ? 'bg-amber-500 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} transition">Waiting On</button>
+            ${email.folder === 'noise' ? `<button data-action="mute" class="px-3 py-1.5 rounded-full text-xs font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 transition">Mute & Unsubscribe</button>` : ''}
+          </div>
+          <button data-action="wipe" class="px-3 py-1.5 rounded-full text-xs font-medium text-rose-600 hover:bg-rose-50 transition">Shred / Delete</button>
+        </div>
+      `;
+
+      if (email.wiped) {
+        container.innerHTML = `
+          ${backBtn}${toolbar}
+          <div class="max-w-xl mx-auto mt-10 p-8 rounded-2xl border border-slate-200 bg-slate-50 text-center space-y-2">
+            <div class="text-3xl">🔥</div>
+            <h2 class="text-base font-semibold text-slate-900">Message Wiped (Zero-Knowledge Shredded)</h2>
+            <p class="text-xs text-slate-500">The encryption keys and payload for <strong>${email.subject}</strong> have been permanently destroyed.</p>
+          </div>
+        `;
+        attachReadingListeners(email);
+        return;
+      }
+
+      if (email.selfDestructSec > 0 && !email.decrypted) {
+        container.innerHTML = `
+          ${backBtn}${toolbar}
+          <h1 class="text-xl font-semibold text-slate-900 mb-2">${email.subject}</h1>
+          <div class="text-xs text-slate-500 mb-6">From <strong>${email.sender}</strong> &lt;${email.senderEmail}&gt; • To ${email.account}</div>
+          <div class="p-7 rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/40 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">🔒</div>
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Self-Destructing Zero-Knowledge Message</h2>
+              <p class="text-xs text-slate-600 mt-1">Once decrypted, this message and any attachment wipe automatically in <strong>${email.selfDestructSec} seconds</strong>.</p>
+            </div>
+            <button id="decryptBtn" class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">
+              Decrypt &amp; Start ${email.selfDestructSec}s Timer
+            </button>
+          </div>
+        `;
+        attachReadingListeners(email);
+        return;
+      }
+
+      const destructBanner = email.selfDestructSec > 0 ? `
+        <div class="mb-5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-rose-800 font-medium">
+            <span class="animate-pulse-soft">⏱</span>
+            <span>Self-destruct active — wiping automatically in <strong id="countdownValue" class="font-mono">${email.remainingSec}s</strong></span>
+          </div>
+          <button id="wipeNowBtn" class="text-xs font-semibold text-rose-700 hover:underline">Wipe Now</button>
+        </div>
+      ` : '';
+
+      const attachmentHtml = email.attachment ? `
+        <div class="mt-6 pt-4 border-t border-slate-100">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Encrypted Attachment</div>
+          <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700">
+            <span>📎</span>
+            <span class="font-mono">${email.attachment}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-medium">AES-256</span>
+          </div>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        ${backBtn}${toolbar}${destructBanner}
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <h1 class="text-xl font-semibold text-slate-900 leading-snug">${email.subject}</h1>
+          ${email.e2ee ? `<span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-medium border border-emerald-200">🔒 Zero-Knowledge</span>` : ''}
+        </div>
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 font-semibold text-sm flex items-center justify-center">${email.sender[0]}</div>
+            <div>
+              <div class="text-sm font-semibold text-slate-900">${email.sender} <span class="font-normal text-xs text-slate-500">&lt;${email.senderEmail}&gt;</span></div>
+              <div class="text-xs text-slate-500">to ${email.toEmail || email.account}</div>
+            </div>
+          </div>
+          <span class="text-xs text-slate-400">${email.time}</span>
+        </div>
+        <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${email.body}</div>
+        ${attachmentHtml}
+
+        <!-- Gmail-style Inline Reply / Forward -->
+        <div class="mt-8 pt-5 border-t border-slate-100 space-y-3">
+          <div class="flex items-center gap-2">
+            <button id="inlineReplyBtn" class="px-4 py-2 rounded-full border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 transition">↩ Reply</button>
+            <button id="inlineForwardBtn" class="px-4 py-2 rounded-full border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 transition">↪ Forward</button>
+          </div>
+          <form id="inlineReplyForm" class="hidden p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+            <div class="text-xs text-slate-500">Replying to <strong>${email.sender}</strong> &lt;${email.senderEmail}&gt;</div>
+            <textarea id="inlineReplyText" rows="3" required placeholder="Write your encrypted reply..." class="w-full text-sm bg-white border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"></textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" id="cancelInlineReplyBtn" class="px-3.5 py-1.5 rounded-full text-xs text-slate-600 hover:bg-slate-200">Cancel</button>
+              <button type="submit" class="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Send Reply</button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      attachReadingListeners(email);
+    }
+
+    function attachReadingListeners(email) {
+      const backBtn = document.getElementById('mobileBackBtn');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          document.getElementById('readingPane').classList.add('hidden');
+          document.getElementById('readingPane').classList.remove('flex');
+          document.getElementById('listPane').classList.remove('hidden');
+        });
+      }
+
+      document.querySelectorAll('#readingContent button[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.action;
+          if (act === 'done') {
+            email.workflow = 'done';
+            email.folder = 'workflow';
+            showToast('Marked Done — moved out of Focus Inbox');
+          } else if (act === 'reply_needed' || act === 'waiting_on') {
+            email.workflow = act;
+            showToast(`Tagged as ${act === 'reply_needed' ? 'Reply Needed' : 'Waiting On'}`);
+          } else if (act === 'mute') {
+            db.emails = db.emails.filter(x => x.id !== email.id);
+            state.selectedId = null;
+            showToast(`Unsubscribed & muted ${email.sender}`);
+          } else if (act === 'wipe') {
+            wipeEmail(email.id, false);
+            return;
+          }
+          saveDB();
+          renderAll();
+        });
+      });
+
+      const decryptBtn = document.getElementById('decryptBtn');
+      if (decryptBtn) {
+        decryptBtn.addEventListener('click', () => {
+          email.decrypted = true;
+          saveDB();
+          startSelfDestructTimer(email);
+          renderAll();
+        });
+      }
+
+      const wipeNowBtn = document.getElementById('wipeNowBtn');
+      if (wipeNowBtn) wipeNowBtn.addEventListener('click', () => wipeEmail(email.id, false));
+
+      const replyBtn = document.getElementById('inlineReplyBtn');
+      const replyForm = document.getElementById('inlineReplyForm');
+      if (replyBtn && replyForm) {
+        replyBtn.addEventListener('click', () => {
+          replyForm.classList.remove('hidden');
+          document.getElementById('inlineReplyText').focus();
+        });
+        document.getElementById('cancelInlineReplyBtn').addEventListener('click', () => replyForm.classList.add('hidden'));
+        replyForm.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const txt = document.getElementById('inlineReplyText').value.trim();
+          const nowStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+          email.body += `
+
+--- You replied (${nowStr}) ---
+${txt}`;
+          email.workflow = 'waiting_on';
+
+          // Deliver reply to recipient if they exist in local NovaMail users
+          const recipientUser = db.users.find(u => u.email === email.senderEmail.toLowerCase());
+          if (recipientUser) {
+            db.emails.unshift({
+              id: 'm_' + Date.now() + '_rep',
+              account: recipientUser.email,
+              folder: 'focus',
+              workflow: 'reply_needed',
+              sender: email.account.split('@')[0],
+              senderEmail: email.account,
+              toEmail: recipientUser.email,
+              subject: `Re: ${email.subject}`,
+              preview: txt.slice(0, 70),
+              body: txt,
+              time: nowStr,
+              unread: true,
+              starred: false,
+              e2ee: true,
+              selfDestructSec: 0,
+              remainingSec: 0,
+              decrypted: true,
+              wiped: false,
+              attachment: null
+            });
+          }
+          saveDB();
+          showToast('Encrypted reply sent & saved!');
+          renderAll();
+        });
+      }
+
+      const fwdBtn = document.getElementById('inlineForwardBtn');
+      if (fwdBtn) {
+        fwdBtn.addEventListener('click', () => {
+          document.getElementById('composeSubject').value = `Fwd: ${email.subject}`;
+          document.getElementById('composeBody').value = `
+
+--- Forwarded message ---
+From: ${email.sender}
+${email.body}`;
+          document.getElementById('composeModal').classList.remove('hidden');
+        });
+      }
+    }
+
+    function renderQuickTriage() {
+      const queue = db.emails.filter(e => db.sessionAccounts.includes(e.account) && e.folder === 'focus' && !e.wiped);
+      const body = document.getElementById('triageCardBody');
+      const prog = document.getElementById('triageProgress');
+      if (!queue.length) {
+        prog.textContent = '0 left';
+        body.innerHTML = `<div class="text-center py-6 space-y-2"><div class="text-3xl">🎉</div><p class="font-semibold text-slate-900">Focus Inbox is Clear!</p><p class="text-xs text-slate-500">All high-priority emails have been triaged.</p></div>`;
+        return;
+      }
+      if (state.triageIndex >= queue.length) state.triageIndex = 0;
+      const item = queue[state.triageIndex];
+      prog.textContent = `${state.triageIndex + 1} of ${queue.length}`;
+      body.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-500"><span>From <strong>${item.sender}</strong></span><span>${item.time}</span></div>
+          <h3 class="text-base font-semibold text-slate-900">${item.subject}</h3>
+          <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">${item.preview}</p>
+          <div class="grid grid-cols-3 gap-2 pt-2">
+            <button data-triage="done" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium">✓ Done</button>
+            <button data-triage="reply" class="py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium">Reply Needed</button>
+            <button data-triage="noise" class="py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-medium">Move to Batch</button>
+          </div>
+        </div>
+      `;
+      body.querySelectorAll('button[data-triage]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.triage;
+          if (act === 'done') { item.workflow = 'done'; item.folder = 'workflow'; }
+          else if (act === 'reply') { item.workflow = 'reply_needed'; state.triageIndex++; }
+          else if (act === 'noise') { item.folder = 'noise'; }
+          saveDB();
+          renderAll();
+          renderQuickTriage();
+        });
+      });
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    function renderAll() {
+      syncAccountsFromSession();
+      renderSidebar();
+      renderComposeAccounts();
+      renderTriageTabs();
+      renderEmailList();
+      renderReadingPane();
+    }
+
+    // Bulk Actions & Select All
+    document.getElementById('selectAllCheckbox').addEventListener('change', (e) => {
+      const filtered = getFilteredEmails();
+      if (e.target.checked) filtered.forEach(m => state.checkedIds.add(m.id));
+      else state.checkedIds.clear();
+      renderEmailList();
+    });
+
+    document.getElementById('bulkDoneBtn').addEventListener('click', () => {
+      db.emails.forEach(m => { if (state.checkedIds.has(m.id)) { m.workflow = 'done'; m.folder = 'workflow'; } });
+      state.checkedIds.clear();
+      saveDB();
+      showToast('Marked selected threads Done');
+      renderAll();
+    });
+
+    document.getElementById('bulkReadBtn').addEventListener('click', () => {
+      db.emails.forEach(m => { if (state.checkedIds.has(m.id)) m.unread = false; });
+      state.checkedIds.clear();
+      saveDB();
+      showToast('Marked selected threads as read');
+      renderAll();
+    });
+
+    document.getElementById('bulkDeleteBtn').addEventListener('click', () => {
+      Array.from(state.checkedIds).forEach(id => wipeEmail(id, false));
+      state.checkedIds.clear();
+      renderAll();
+    });
+
+    // Sidebar, Search, Compose
+    document.getElementById('menuToggleBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.search);
+      renderEmailList();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.search = '';
+      clearSearchBtn.classList.add('hidden');
+      renderEmailList();
+    });
+
+    const composeModal = document.getElementById('composeModal');
+    document.getElementById('composeBtn').addEventListener('click', () => {
+      document.getElementById('composeToHint').textContent = '';
+      composeModal.classList.remove('hidden');
+    });
+    document.getElementById('closeComposeBtn').addEventListener('click', () => composeModal.classList.add('hidden'));
+
+    // Live recipient existence check
+    document.getElementById('composeTo').addEventListener('input', (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const hint = document.getElementById('composeToHint');
+      if (!val || !val.includes('@')) {
+        hint.textContent = '';
+        return;
+      }
+      const isLocalUser = db.users.some(u => u.email === val) || db.sessionAccounts.includes(val);
+      const isKnownExt = KNOWN_EXTERNAL.has(val);
+      if (isLocalUser) {
+        hint.textContent = '✓ Verified NovaMail user (instant E2EE delivery)';
+        hint.className = 'text-[10px] text-emerald-700 mt-0.5 font-medium truncate';
+      } else if (isKnownExt) {
+        hint.textContent = '✓ Known partner contact';
+        hint.className = 'text-[10px] text-blue-600 mt-0.5 truncate';
+      } else {
+        hint.textContent = '⚠ Address not found in NovaMail directory (will bounce if non-existent)';
+        hint.className = 'text-[10px] text-amber-600 mt-0.5 truncate';
+      }
+    });
+
+    document.getElementById('composeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const expiry = parseInt(document.getElementById('composeExpiry').value, 10);
+      const hasAttach = document.getElementById('composeAttachCheck').checked;
+      const fromAcc = document.getElementById('composeFrom').value;
+      const toAcc = document.getElementById('composeTo').value.trim().toLowerCase();
+      const subject = document.getElementById('composeSubject').value.trim();
+      const body = document.getElementById('composeBody').value;
+      const nowStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      const senderUser = db.users.find(u => u.email === fromAcc);
+      const senderName = senderUser ? senderUser.name : fromAcc.split('@')[0];
+
+      const recipientExists = db.users.some(u => u.email === toAcc) || db.sessionAccounts.includes(toAcc) || KNOWN_EXTERNAL.has(toAcc);
+
+      // 1. Always save in Sender's Sent folder
+      const sentId = 'm_' + Date.now() + '_s';
+      db.emails.unshift({
+        id: sentId,
+        account: fromAcc,
+        folder: 'sent',
+        workflow: 'waiting_on',
+        sender: `You (${fromAcc.split('@')[0]})`,
+        senderEmail: fromAcc,
+        toEmail: toAcc,
+        subject,
+        preview: body.slice(0, 70),
+        body,
+        time: nowStr,
+        unread: false,
+        starred: false,
+        e2ee: true,
+        selfDestructSec: expiry,
+        remainingSec: expiry,
+        decrypted: expiry === 0,
+        wiped: false,
+        attachment: hasAttach ? 'key_bundle.enc (8 KB)' : null
+      });
+
+      if (recipientExists) {
+        // 2a. Real delivery to recipient's inbox if they are a registered/connected account
+        if (db.users.some(u => u.email === toAcc) || db.sessionAccounts.includes(toAcc)) {
+          const recvId = 'm_' + Date.now() + '_r';
+          db.emails.unshift({
+            id: recvId,
+            account: toAcc,
+            folder: expiry > 0 ? 'self_destruct' : 'focus',
+            workflow: 'reply_needed',
+            sender: senderName,
+            senderEmail: fromAcc,
+            toEmail: toAcc,
+            subject,
+            preview: expiry > 0 ? `Encrypted payload • Self-destructs in ${expiry}s` : body.slice(0, 70),
+            body,
+            time: nowStr,
+            unread: true,
+            starred: false,
+            e2ee: true,
+            selfDestructSec: expiry,
+            remainingSec: expiry,
+            decrypted: expiry === 0,
+            wiped: false,
+            attachment: hasAttach ? 'key_bundle.enc (8 KB)' : null
+          });
+        }
+        state.folder = 'sent';
+        state.selectedId = sentId;
+        showToast(`Encrypted email delivered to ${toAcc}!`);
+      } else {
+        // 2b. Non-existent email ID -> Bounce notification back to sender's Focus Inbox!
+        const bounceId = 'm_' + Date.now() + '_b';
+        db.emails.unshift({
+          id: bounceId,
+          account: fromAcc,
+          folder: 'focus',
+          workflow: 'reply_needed',
+          sender: 'Mail Delivery Subsystem',
+          senderEmail: 'mailer-daemon@nova-in.pages.dev',
+          toEmail: fromAcc,
+          subject: `Delivery Status Notification (Failure): ${toAcc}`,
+          preview: `550 5.1.1 Address not found: ${toAcc} does not exist.`,
+          body: `Your message to ${toAcc} could not be delivered.
+
+Reason: 550 5.1.1 The email address "${toAcc}" does not exist in the NovaMail directory.
+
+Original Subject: ${subject}
+Action: Verify the recipient address or ask them to create a NovaMail account first.`,
+          time: nowStr,
+          unread: true,
+          starred: false,
+          e2ee: true,
+          selfDestructSec: 0,
+          remainingSec: 0,
+          decrypted: true,
+          wiped: false,
+          attachment: null
+        });
+        state.folder = 'focus';
+        state.selectedId = bounceId;
+        showToast(`Address not found: ${toAcc} does not exist!`);
+      }
+
+      saveDB();
+      composeModal.classList.add('hidden');
+      e.target.reset();
+      renderAll();
+    });
+
+    // Secondary Account Modal (1 person can have multiple accounts!)
+    const accountModal = document.getElementById('accountModal');
+    const createNovaForm = document.getElementById('createNovaForm');
+    const connectImapForm = document.getElementById('connectImapForm');
+    const tabCreateNova = document.getElementById('tabCreateNova');
+    const tabConnectImap = document.getElementById('tabConnectImap');
+
+    function openAccountModal() {
+      profilePopover.classList.add('hidden');
+      closeMobileSidebar();
+      accountModal.classList.remove('hidden');
+    }
+    document.getElementById('openAccountModalBtn').addEventListener('click', openAccountModal);
+    document.getElementById('sidebarAddAccountBtn').addEventListener('click', openAccountModal);
+    document.getElementById('closeAccountModalBtn').addEventListener('click', () => accountModal.classList.add('hidden'));
+
+    tabCreateNova.addEventListener('click', () => {
+      createNovaForm.classList.remove('hidden');
+      connectImapForm.classList.add('hidden');
+      tabCreateNova.className = 'px-3.5 py-2 text-xs font-semibold border-b-2 border-blue-600 text-blue-700';
+      tabConnectImap.className = 'px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+    });
+    tabConnectImap.addEventListener('click', () => {
+      connectImapForm.classList.remove('hidden');
+      createNovaForm.classList.add('hidden');
+      tabConnectImap.className = 'px-3.5 py-2 text-xs font-semibold border-b-2 border-blue-600 text-blue-700';
+      tabCreateNova.className = 'px-3.5 py-2 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+    });
+
+    createNovaForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newDisplayName').value.trim();
+      const user = document.getElementById('newUsername').value.trim().toLowerCase();
+      const color = document.getElementById('newAccountColor').value;
+      const addr = `${user}@nova-in.pages.dev`;
+
+      if (db.sessionAccounts.includes(addr)) {
+        showToast('This account is already open in your workspace.');
+        return;
+      }
+
+      let existing = db.users.find(u => u.email === addr);
+      if (!existing) {
+        existing = { name, email: addr, pass: 'multi-account', recoveryKey: genKey(), color };
+        db.users.push(existing);
+        db.emails.unshift(...seedStarterEmails(existing));
+      }
+      db.sessionAccounts.push(addr);
+      saveDB();
+      state.account = addr;
+      accountModal.classList.add('hidden');
+      e.target.reset();
+      showToast(`Added ${addr} to your unified inbox!`);
+      unlockSession();
+    });
+
+    connectImapForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const addr = document.getElementById('imapEmail').value.trim().toLowerCase();
+      const label = document.getElementById('imapLabel').value.trim() || addr.split('@')[0];
+      const color = document.getElementById('imapColor').value;
+
+      if (db.sessionAccounts.includes(addr)) {
+        showToast('Account already connected.');
+        return;
+      }
+
+      if (!db.users.some(u => u.email === addr)) {
+        db.users.push({ name: label, email: addr, pass: 'imap', recoveryKey: genKey(), color });
+        db.emails.unshift({
+          id: 'm_' + Date.now() + '_imap',
+          account: addr,
+          folder: 'focus',
+          workflow: 'done',
+          sender: 'NovaMail Sync',
+          senderEmail: 'sync@nova-in.pages.dev',
+          toEmail: addr,
+          subject: `${addr} connected to Unified Inbox`,
+          preview: 'Unified sync active with automatic noise reduction.',
+          body: `Your external account (${addr}) is now synced inside NovaMail.`,
+          time: 'Just now',
+          unread: true,
+          starred: false,
+          e2ee: true,
+          selfDestructSec: 0,
+          remainingSec: 0,
+          decrypted: true,
+          wiped: false,
+          attachment: null
+        });
+      }
+      db.sessionAccounts.push(addr);
+      saveDB();
+      state.account = addr;
+      accountModal.classList.add('hidden');
+      e.target.reset();
+      showToast(`Connected ${addr}!`);
+      unlockSession();
+    });
+
+    // Rust & Triage Modals
+    const rustModal = document.getElementById('rustModal');
+    document.getElementById('rustModalBtn').addEventListener('click', () => rustModal.classList.remove('hidden'));
+    document.getElementById('closeRustModalBtn').addEventListener('click', () => rustModal.classList.add('hidden'));
+    document.getElementById('doneRustModalBtn').addEventListener('click', () => rustModal.classList.add('hidden'));
+
+    const triageModal = document.getElementById('triageModal');
+    document.getElementById('triageModeBtn').addEventListener('click', () => {
+      state.triageIndex = 0;
+      renderQuickTriage();
+      triageModal.classList.remove('hidden');
+    });
+    document.getElementById('closeTriageBtn').addEventListener('click', () => triageModal.classList.add('hidden'));
+
+    checkSavedSession();
+  </script>
+</body>
+</html>
