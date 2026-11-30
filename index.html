@@ -680,7 +680,7 @@
     }
 
     // Sync with Python SQLite server.py when running locally on port 8080
-    const isLocalServer = window.location.protocol.startsWith('http') && window.location.port === '8080';
+const isLocalServer = window.location.protocol.startsWith('http') && !window.location.hostname.endsWith('github.io') && !window.location.hostname.endsWith('pages.dev');
     if (isLocalServer) {
       fetch('/api/state').then(r => r.json()).then(data => {
         if (data && !data.empty) {
