@@ -301,3 +301,143 @@ def sync_imap_into_account(target_account_id):
             to_hdr = _decode_mime(parsed.get("Delivered-To") or parsed.get("To") or IMAP_USER)
             routed_acc_id = resolve_target_account_from_to(to_hdr, snap, target_account_id)
             routed_acc = next((a for a in snap.get("accounts", []) if a["id"] == routed_acc_id), None)
+            routed_email = routed_acc["email"] if routed_acc else IMAP_USER
+            body = _extract_body(parsed).strip()
+
+            ts = int(time.time() * 1000) + imported
+            tid = f"thr_imap_{ts}"
+            mid = f"msg_imap_{ts}"
+            snap.setdefault("threads", []).insert(0, {
+                "id": tid, "account_id": routed_acc_id, "subject": subj,
+                "snippet": body[:72], "workflow_bucket": "focus",
+                "is_unread": True, "is_starred": False, "noise_score": 0.1, "last_message_at": "External"
+            })
+            snap.setdefault("messages", []).append({
+                "id": mid, "thread_id": tid, "account_id": routed_acc_id,
+                "external_id": ext_id,
+                "sender_name": sender_name, "sender_email": sender_email, "recipient_email": routed_email,
+                "body_plaintext": body, "body_ciphertext": None,
+                "encryption_algo": "TLS (External IMAP)", "is_encrypted": False,
+                "self_destruct_seconds": None, "burn_after_read": False, "is_sealed": False,
+                "remaining_seconds": None, "is_wiped": False, "sent_at": "External Inbox", "attachments": []
+            })
+            existing_ext_ids.add(ext_id)
+            imported += 1
+
+    if imported > 0:
+        save_snapshot(json.dumps(snap))
+    return True, f"Synced {imported} new email(s) from {IMAP_USER}", imported
+
+
+class NovaMailHandler(BaseHTTPRequestHandler):
+    def _send_json(self, status, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html", "/novamail.html"):
+            if not HTML_PATH.exists():
+                self.send_error(404, "index.html not found")
+                return
+            data = HTML_PATH.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if self.path == "/api/state":
+            self._send_json(200, load_snapshot())
+            return
+        if self.path == "/health":
+            self._send_json(200, {
+                "status": "ok",
+                "https_email_api": "gas" if GAS_WEBHOOK_URL else ("resend" if RESEND_API_KEY else ("brevo" if BREVO_API_KEY else None)),
+                "smtp_configured": bool(SMTP_HOST and SMTP_USER and SMTP_PASS),
+                "imap_configured": bool(IMAP_HOST and IMAP_USER and IMAP_PASS),
+            })
+            return
+        self.send_error(404, "Not found")
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length).decode("utf-8")
+        if self.path == "/api/state":
+            save_snapshot(raw)
+            self._send_json(200, {"ok": True})
+            return
+
+        if self.path == "/api/send_external":
+            payload = json.loads(raw)
+            try:
+                ok, info = send_external_email(
+                    payload.get("from_name", "NovaMail User"),
+                    payload.get("from_email", SMTP_USER or BREVO_FROM),
+                    payload["to"],
+                    payload["subject"],
+                    payload["body"],
+                )
+                self._send_json(200 if ok else 400, {"ok": ok, "message": info})
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")
+                self._send_json(500, {"ok": False, "message": f"HTTP {exc.code}: {err_body}"})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "message": str(exc)})
+            return
+
+        if self.path == "/api/sync_imap":
+            payload = json.loads(raw)
+            try:
+                ok, info, count = sync_imap_into_account(payload["account_id"])
+                self._send_json(200 if ok else 400, {"ok": ok, "message": info, "imported": count})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "message": str(exc)})
+            return
+
+        if self.path == "/api/inbound":
+            payload = json.loads(raw)
+            to_email = payload.get("to", "").strip().lower()
+            snap = load_snapshot()
+            acc = next((a for a in snap.get("accounts", []) if a["email"].lower() == to_email), None)
+            if not acc:
+                self._send_json(404, {"ok": False, "message": f"No account for {to_email}"})
+                return
+            ts = int(time.time() * 1000)
+            tid = f"thr_in_{ts}"
+            mid = f"msg_in_{ts}"
+            body = payload.get("text", "")
+            snap.setdefault("threads", []).insert(0, {
+                "id": tid, "account_id": acc["id"], "subject": payload.get("subject", "(No Subject)"),
+                "snippet": body[:72], "workflow_bucket": "focus",
+                "is_unread": True, "is_starred": False, "noise_score": 0.1, "last_message_at": "Just now"
+            })
+            snap.setdefault("messages", []).append({
+                "id": mid, "thread_id": tid, "account_id": acc["id"],
+                "sender_name": payload.get("from_name", payload.get("from", "External")),
+                "sender_email": payload.get("from", "external@unknown"), "recipient_email": to_email,
+                "body_plaintext": body, "body_ciphertext": None,
+                "encryption_algo": "TLS (Inbound Webhook)", "is_encrypted": False,
+                "self_destruct_seconds": None, "burn_after_read": False, "is_sealed": False,
+                "remaining_seconds": None, "is_wiped": False, "sent_at": "Just now", "attachments": []
+            })
+            save_snapshot(json.dumps(snap))
+            self._send_json(200, {"ok": True, "thread_id": tid})
+            return
+
+        self.send_error(404, "Not found")
+
+
+if __name__ == "__main__":
+    try:
+        init_storage()
+        port = int(os.environ.get("PORT", 8080))
+        server = HTTPServer(("0.0.0.0", port), NovaMailHandler)
+        print(f"NovaMail running on http://0.0.0.0:{port} | Engine: {'Aiven' if DATABASE_URL else 'SQLite'}", flush=True)
+        server.serve_forever()
+    except Exception as exc:
+        print(f"FATAL ERROR: {exc}", flush=True)
+        sys.exit(1)
