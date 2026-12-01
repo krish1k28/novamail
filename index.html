@@ -1820,9 +1820,9 @@
             const st = await fetch('/api/state').then(r => r.json());
             if (st && !st.empty) applySnapshot(st);
             renderAll();
-            showToast(info.message);
-            return;
           }
+          showToast(info.message || 'Inbox refreshed');
+          return;
         } catch (_) {}
       }
       renderAll();
