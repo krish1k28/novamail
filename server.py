@@ -298,7 +298,7 @@ def sync_imap_into_account(target_account_id):
             subj = _decode_mime(parsed.get("Subject")) or "(No Subject)"
             sender_name, sender_email = email.utils.parseaddr(_decode_mime(parsed.get("From")))
             sender_name = sender_name or sender_email or "External Sender"
-            to_hdr = _decode_mime(parsed.get("Delivered-To") or parsed.get("To") or IMAP_USER)
+            to_hdr = _decode_mime(parsed.get("To") or parsed.get("X-Original-To") or parsed.get("Delivered-To") or IMAP_USER)
             routed_acc_id = resolve_target_account_from_to(to_hdr, snap, target_account_id)
             routed_acc = next((a for a in snap.get("accounts", []) if a["id"] == routed_acc_id), None)
             routed_email = routed_acc["email"] if routed_acc else IMAP_USER
