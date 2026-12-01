@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NovaMail Unified Backend Server (Aiven PostgreSQL + SQLite + Real SMTP/IMAP)
+NovaMail Unified Backend Server (Aiven PostgreSQL + SQLite + Google Apps Script / Resend / Brevo + SMTP/IMAP)
 """
 
 import email
@@ -11,6 +11,8 @@ import smtplib
 import sqlite3
 import sys
 import time
+import urllib.error
+import urllib.request
 from email.header import decode_header
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -20,6 +22,13 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "db" / "novamail.db"
 HTML_PATH = BASE_DIR / "index.html" if (BASE_DIR / "index.html").exists() else BASE_DIR / "web" / "novamail.html"
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+GAS_WEBHOOK_URL = os.environ.get("GAS_WEBHOOK_URL", "").strip()
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_FROM = os.environ.get("RESEND_FROM", "NovaMail <onboarding@resend.dev>").strip()
+
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+BREVO_FROM = os.environ.get("BREVO_FROM", "").strip()
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
@@ -124,9 +133,80 @@ def save_snapshot(raw_json):
             conn.commit()
 
 
-def send_external_smtp(from_name, from_email, to_email, subject, body_text):
+def send_via_gas(from_name, from_email, to_email, subject, body_text):
+    payload = json.dumps({
+        "to": to_email,
+        "subject": subject,
+        "body": body_text,
+        "replyTo": from_email,
+        "senderName": from_name,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        GAS_WEBHOOK_URL,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status in (200, 201, 302), "Sent via Google Apps Script"
+
+
+def send_via_resend(from_email, to_email, subject, body_text):
+    payload = json.dumps({
+        "from": RESEND_FROM,
+        "to": [to_email],
+        "reply_to": from_email,
+        "subject": subject,
+        "text": body_text,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "NovaMail/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status in (200, 201), "Sent via Resend HTTPS API"
+
+
+def send_via_brevo(from_name, from_email, to_email, subject, body_text):
+    sender_email = BREVO_FROM or SMTP_USER
+    if not sender_email:
+        return False, "Set BREVO_FROM (your verified Brevo sender email) in Render."
+    payload = json.dumps({
+        "sender": {"name": from_name, "email": sender_email},
+        "to": [{"email": to_email}],
+        "replyTo": {"email": from_email},
+        "subject": subject,
+        "textContent": body_text,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "api-key": BREVO_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status in (200, 201, 202), "Sent via Brevo HTTPS API"
+
+
+def send_external_email(from_name, from_email, to_email, subject, body_text):
+    if GAS_WEBHOOK_URL:
+        return send_via_gas(from_name, from_email, to_email, subject, body_text)
+    if RESEND_API_KEY:
+        return send_via_resend(from_email, to_email, subject, body_text)
+    if BREVO_API_KEY:
+        return send_via_brevo(from_name, from_email, to_email, subject, body_text)
     if not (SMTP_HOST and SMTP_USER and SMTP_PASS):
-        return False, "SMTP not configured (set SMTP_HOST, SMTP_USER, SMTP_PASS in Render)."
+        return False, "Set GAS_WEBHOOK_URL, RESEND_API_KEY, or BREVO_API_KEY in Render (SMTP ports are blocked on Render Free)."
     msg = EmailMessage()
     msg["From"] = f"{from_name} <{SMTP_USER}>"
     msg["Reply-To"] = from_email
@@ -247,6 +327,7 @@ class NovaMailHandler(BaseHTTPRequestHandler):
         if self.path == "/health":
             self._send_json(200, {
                 "status": "ok",
+                "https_email_api": "gas" if GAS_WEBHOOK_URL else ("resend" if RESEND_API_KEY else ("brevo" if BREVO_API_KEY else None)),
                 "smtp_configured": bool(SMTP_HOST and SMTP_USER and SMTP_PASS),
                 "imap_configured": bool(IMAP_HOST and IMAP_USER and IMAP_PASS),
             })
@@ -264,14 +345,17 @@ class NovaMailHandler(BaseHTTPRequestHandler):
         if self.path == "/api/send_external":
             payload = json.loads(raw)
             try:
-                ok, info = send_external_smtp(
+                ok, info = send_external_email(
                     payload.get("from_name", "NovaMail User"),
-                    payload.get("from_email", SMTP_USER),
+                    payload.get("from_email", SMTP_USER or BREVO_FROM),
                     payload["to"],
                     payload["subject"],
                     payload["body"],
                 )
                 self._send_json(200 if ok else 400, {"ok": ok, "message": info})
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")
+                self._send_json(500, {"ok": False, "message": f"HTTP {exc.code}: {err_body}"})
             except Exception as exc:
                 self._send_json(500, {"ok": False, "message": str(exc)})
             return
